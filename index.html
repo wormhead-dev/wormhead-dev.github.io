@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WORMHEAD</title>
+<meta name="description" content="WORMHEAD is a free, open-source game engine compatible with Worms Armageddon 3.8.1, for Windows. It runs on your own copy of the game.">
+<meta name="theme-color" content="#151232">
+<meta property="og:title" content="WORMHEAD">
+<meta property="og:description" content="A free, open-source game engine compatible with Worms Armageddon.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://wormhead-dev.github.io/">
+<meta property="og:image" content="https://wormhead-dev.github.io/assets/social.png">
+<meta property="og:image:alt" content="The WORMHEAD logo">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="assets/wormhead-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon-256.png">
+<link rel="preload" href="assets/fonts/LilitaOne-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<style>
+@font-face {
+  font-family: "Lilita One";
+  src: url("assets/fonts/LilitaOne-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Nunito";
+  src: url("assets/fonts/Nunito-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  --gold-light: #FFE17D;
+  --gold: #FFC531;
+  --gold-deep: #F2A01C;
+  --ink: #1E1420;
+  --cream: #FFF3DC;
+  --sky-top: #151232;
+  --sky-mid: #262f63;
+  --sky-low: #3A2F4A;
+  --muted: #b9b2d6;
+  --hill: #1b1740;
+  --ground: clamp(150px, 26vh, 260px);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; }
+html { overflow-x: clip; }
+
+body {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--sky-top);
+  color: var(--cream);
+  font: 700 16px/1.5 "Nunito", system-ui, sans-serif;
+}
+
+/* Stars: three tiled layers of small dots, the top of the sky only. */
+.stars {
+  position: fixed;
+  inset: 0 0 35% 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(1.6px 1.6px at 24px 38px, #fff 50%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 150px 90px, #ffe9b8 50%, transparent 100%),
+    radial-gradient(1px 1px at 90px 170px, #fff 50%, transparent 100%),
+    radial-gradient(2px 2px at 210px 220px, #fff3dc 50%, transparent 100%),
+    radial-gradient(1px 1px at 300px 40px, #fff 50%, transparent 100%),
+    radial-gradient(1.4px 1.4px at 330px 260px, #d8d2ff 50%, transparent 100%);
+  background-size: 360px 300px;
+  opacity: .55;
+  -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 100%);
+          mask-image: linear-gradient(180deg, #000 30%, transparent 100%);
+}
+
+/* The first screen: the sky, the logo, the button and the hills. */
+.hero {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 62%, var(--sky-low) 100%);
+}
+
+main {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 48px 16px var(--ground);
+  text-align: center;
+}
+
+/* A soft gold glow behind the logo. */
+main::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: min(1100px, 100%);
+  aspect-ratio: 2 / 1;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, rgba(255, 197, 49, .16), rgba(255, 197, 49, 0));
+  pointer-events: none;
+  z-index: -1;
+}
+
+.logo {
+  display: block;
+  width: min(760px, 100%);
+  margin: 0 0 2px;
+}
+.logo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 18px 30px rgba(10, 6, 30, .55));
+}
+
+.tagline {
+  margin: 0;
+  font-family: "Lilita One", system-ui, sans-serif;
+  font-weight: 400;
+  font-size: clamp(22px, 3.2vw, 34px);
+  letter-spacing: .01em;
+  color: var(--cream);
+  text-wrap: balance;
+}
+
+.download {
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.button {
+  --lift: 0px;
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 34px 17px 28px;
+  border: 4px solid var(--ink);
+  border-radius: 20px;
+  background: linear-gradient(180deg, var(--gold-light) 0%, var(--gold) 55%, var(--gold-deep) 100%);
+  box-shadow: 0 calc(8px - var(--lift)) 0 var(--ink), 0 calc(22px - var(--lift)) 40px rgba(10, 6, 30, .5);
+  transform: translateY(var(--lift));
+  color: var(--ink);
+  font-family: "Lilita One", system-ui, sans-serif;
+  font-size: clamp(22px, 2.6vw, 28px);
+  line-height: 1;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform .12s ease, box-shadow .12s ease, filter .12s ease;
+}
+.button:hover { --lift: -3px; filter: brightness(1.05); }
+.button:active { --lift: 5px; }
+.button:focus-visible {
+  outline: 4px solid var(--cream);
+  outline-offset: 6px;
+}
+.button svg { width: 30px; height: 30px; flex: none; }
+
+.meta {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+.meta strong { color: var(--cream); font-weight: 700; }
+
+.links {
+  margin: 0;
+  font-size: 15px;
+  color: var(--muted);
+}
+.links a {
+  color: var(--gold);
+  text-decoration: none;
+  border-bottom: 2px solid rgba(255, 197, 49, .35);
+}
+.links a:hover { border-bottom-color: var(--gold); }
+.links span { margin: 0 10px; opacity: .6; }
+
+/* The ground: two hills and a worm looking out of the front one, in front
+   of the stars. */
+.ground {
+  position: relative;
+  z-index: 1;
+  height: var(--ground);
+  margin-top: calc(-1 * var(--ground));
+  pointer-events: none;
+}
+.ground svg { display: block; width: 100%; height: 100%; }
+
+/* The tour: one screenshot a row, under the hills, in their colour. */
+.tour {
+  position: relative;
+  z-index: 2;
+  margin-top: -1px;
+  padding: 24px 16px 72px;
+  background: var(--hill);
+}
+.tour h2 {
+  margin: 0 0 40px;
+  text-align: center;
+  font-family: "Lilita One", system-ui, sans-serif;
+  font-weight: 400;
+  font-size: clamp(28px, 4vw, 40px);
+  line-height: 1.1;
+  color: var(--cream);
+}
+.feature {
+  max-width: 1160px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 56px);
+}
+.feature + .feature { margin-top: clamp(48px, 7vw, 88px); }
+.feature:nth-of-type(even) { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); }
+.feature:nth-of-type(even) .shot { order: 2; }
+
+.shot {
+  display: block;
+  border: 4px solid var(--ink);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--ink);
+  box-shadow: 0 8px 0 var(--ink), 0 22px 40px rgba(10, 6, 30, .5);
+  transition: transform .12s ease;
+}
+.shot:hover { transform: translateY(-3px); }
+.shot:focus-visible {
+  outline: 4px solid var(--cream);
+  outline-offset: 6px;
+}
+.shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.feature h3,
+.facts h3 {
+  margin: 0 0 10px;
+  font-family: "Lilita One", system-ui, sans-serif;
+  font-weight: 400;
+  font-size: clamp(24px, 2.6vw, 32px);
+  line-height: 1.15;
+  color: var(--gold);
+}
+.feature p,
+.facts p {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.facts {
+  max-width: 1160px;
+  margin: clamp(56px, 8vw, 96px) auto 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.facts li {
+  padding: 22px 24px 24px;
+  border: 4px solid var(--ink);
+  border-radius: 16px;
+  background: #241f52;
+  box-shadow: 0 8px 0 var(--ink);
+}
+.facts h3 { font-size: clamp(21px, 2vw, 24px); }
+.facts p { font-size: 16px; }
+.facts a {
+  color: var(--gold);
+  text-decoration: none;
+  border-bottom: 2px solid rgba(255, 197, 49, .35);
+}
+.facts a:hover { border-bottom-color: var(--gold); }
+
+@media (max-width: 760px) {
+  .feature,
+  .feature:nth-of-type(even) { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .feature:nth-of-type(even) .shot { order: 0; }
+  .feature p { font-size: 16px; }
+  .facts { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* The footer stands on the front hill, in its colour. */
+footer {
+  position: relative;
+  z-index: 2;
+  margin-top: -1px;
+  padding: 0 16px 18px;
+  background: var(--hill);
+  text-align: center;
+  font-size: 13px;
+  color: rgba(255, 243, 220, .6);
+}
+footer p { margin: 0; }
+footer a { color: inherit; }
+
+/* The popup the download button opens while the download starts. */
+.notice {
+  width: min(460px, calc(100vw - 32px));
+  padding: 26px 26px 24px;
+  border: 4px solid var(--ink);
+  border-radius: 20px;
+  background: #241f52;
+  box-shadow: 0 8px 0 var(--ink), 0 22px 40px rgba(10, 6, 30, .5);
+  color: var(--cream);
+  text-align: center;
+}
+.notice[open] { animation: notice-in .18s ease-out; }
+.notice::backdrop {
+  background: rgba(10, 6, 30, .7);
+}
+.notice h2 {
+  margin: 0 0 12px;
+  font-family: "Lilita One", system-ui, sans-serif;
+  font-weight: 400;
+  font-size: clamp(24px, 3vw, 30px);
+  line-height: 1.15;
+  color: var(--gold);
+}
+.notice p {
+  margin: 0 0 12px;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.notice a {
+  color: var(--gold);
+  text-decoration: none;
+  border-bottom: 2px solid rgba(255, 197, 49, .35);
+}
+.notice a:hover { border-bottom-color: var(--gold); }
+.notice form { margin: 22px 0 0; }
+.notice .button {
+  padding: 12px 30px 11px;
+  font-size: 20px;
+  cursor: pointer;
+}
+@keyframes notice-in {
+  from { opacity: 0; transform: translateY(8px) scale(.97); }
+  to { opacity: 1; transform: none; }
+}
+
+.peek { transform-origin: 1180px 210px; animation: peek 6s ease-in-out infinite; }
+.blink { transform-origin: 1236px 112px; animation: blink 5s infinite; }
+@keyframes peek {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(4px) rotate(-2deg); }
+}
+@keyframes blink {
+  0%, 94%, 100% { transform: scaleY(1); }
+  97% { transform: scaleY(.1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .peek, .blink, .notice[open] { animation: none; }
+  .button, .shot { transition: none; }
+}
+
+@media (max-width: 560px) {
+  main { gap: 14px; padding-top: 32px; }
+  .logo { width: min(340px, 92%); }
+  .button { padding: 16px 26px 15px 22px; gap: 12px; }
+  .button svg { width: 26px; height: 26px; }
+  .links span { margin: 0 6px; }
+}
+
+/* Short screens (small and landscape phones): a lower ground. */
+@media (max-height: 640px) {
+  :root { --ground: 96px; }
+  main { padding-top: 28px; }
+  .logo { width: min(480px, 100%); }
+}
+
+@media (max-width: 420px) {
+  .button .for { display: none; }
+  :root { --ground: 150px; }
+  footer { font-size: 12px; padding-bottom: 14px; }
+}
+</style>
+</head>
+<body>
+<div class="stars" aria-hidden="true"></div>
+
+<div class="hero">
+<main>
+  <h1 class="logo">
+    <picture>
+      <source media="(max-width: 560px)" srcset="assets/wormhead-logo-stacked.svg" width="888" height="552">
+      <img src="assets/wormhead-logo-horizontal.svg" alt="WORMHEAD" width="1999" height="392">
+    </picture>
+  </h1>
+  <p class="tagline">A free, open-source game engine compatible with Worms Armageddon.</p>
+
+  <div class="download">
+    <a class="button" id="download" href="https://github.com/wormhead-dev/wormhead/releases/latest">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4v16m-7-7 7 7 7-7M6 27h20" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Download<span class="for" id="download-for"></span></span>
+    </a>
+    <p class="meta" id="download-meta">For Windows. Needs your own copy of Worms Armageddon 3.8.1.</p>
+    <p class="links">
+      <a href="https://github.com/wormhead-dev/wormhead/releases/latest" id="all-downloads">All downloads</a><span aria-hidden="true">·</span><a href="https://github.com/wormhead-dev/wormhead">Source code</a><span aria-hidden="true">·</span><a href="#tour">Screenshots</a>
+    </p>
+  </div>
+</main>
+
+<div class="ground" aria-hidden="true">
+  <svg viewBox="0 0 1440 240" preserveAspectRatio="xMidYMax slice" id="ground-art">
+    <path d="M0 168C200 128 360 136 560 166S920 196 1120 170 1350 140 1440 152V240H0Z" fill="#1b1740"/>
+    <path d="M0 168C200 128 360 136 560 166S920 196 1120 170 1350 140 1440 152" fill="none" stroke="#3b3480" stroke-width="3"/>
+    <defs>
+      <linearGradient id="gold" x1="0" y1="80" x2="0" y2="214" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#FFE17D"/><stop offset=".55" stop-color="#FFC531"/><stop offset="1" stop-color="#F2A01C"/>
+      </linearGradient>
+    </defs>
+  </svg>
+</div>
+</div>
+
+<section class="tour" id="tour" aria-labelledby="tour-title">
+  <h2 id="tour-title">Take a look</h2>
+  <article class="feature">
+    <a class="shot" href="assets/shots/main-menu-1920.webp">
+      <img src="assets/shots/main-menu-960.webp" srcset="assets/shots/main-menu-960.webp 960w, assets/shots/main-menu-1920.webp 1920w" sizes="(max-width: 760px) calc(100vw - 40px), (max-width: 1192px) 60vw, 720px" width="960" height="540" loading="lazy" decoding="async" alt="The main menu, with Local Game, WormNET and Steam Game to choose from">
+    </a>
+    <div>
+      <h3>Fresh UI</h3>
+      <p>A new menu made for today's screens, as easy with a gamepad as with a mouse.</p>
+    </div>
+  </article>
+  <article class="feature">
+    <a class="shot" href="assets/shots/renderer-1920.webp">
+      <img src="assets/shots/renderer-960.webp" srcset="assets/shots/renderer-960.webp 960w, assets/shots/renderer-1920.webp 1920w" sizes="(max-width: 760px) calc(100vw - 40px), (max-width: 1192px) 60vw, 720px" width="960" height="540" loading="lazy" decoding="async" alt="A match zoomed in, drawn sharp on the GPU">
+    </a>
+    <div>
+      <h3>Modern renderer</h3>
+      <p>Drawn on your GPU at your screen's own size. Zoom in smoothly up to eight times and the pixels stay sharp. Prefer the original look? The classic renderer draws every pixel as Worms Armageddon does.</p>
+    </div>
+  </article>
+  <article class="feature">
+    <a class="shot" href="assets/shots/gameplay-1920.webp">
+      <img src="assets/shots/gameplay-960.webp" srcset="assets/shots/gameplay-960.webp 960w, assets/shots/gameplay-1920.webp 1920w" sizes="(max-width: 760px) calc(100vw - 40px), (max-width: 1192px) 60vw, 720px" width="960" height="540" loading="lazy" decoding="async" alt="A match in the middle of a big explosion">
+    </a>
+    <div>
+      <h3>The same fun</h3>
+      <p>Every weapon, every bounce and every frame plays as in Worms Armageddon 3.8.1.</p>
+    </div>
+  </article>
+  <article class="feature">
+    <a class="shot" href="assets/shots/wormnet-1920.webp">
+      <img src="assets/shots/wormnet-960.webp" srcset="assets/shots/wormnet-960.webp 960w, assets/shots/wormnet-1920.webp 1920w" sizes="(max-width: 760px) calc(100vw - 40px), (max-width: 1192px) 60vw, 720px" width="960" height="540" loading="lazy" decoding="async" alt="The WormNET page, with the games open in each room and the country of each host">
+    </a>
+    <div>
+      <h3>Play online</h3>
+      <p>Join a game in any WormNET room or host your own, and play with people still on Worms Armageddon 3.8.1.</p>
+    </div>
+  </article>
+  <article class="feature">
+    <a class="shot" href="assets/shots/controls-1920.webp">
+      <img src="assets/shots/controls-960.webp" srcset="assets/shots/controls-960.webp 960w, assets/shots/controls-1920.webp 1920w" sizes="(max-width: 760px) calc(100vw - 40px), (max-width: 1192px) 60vw, 720px" width="960" height="540" loading="lazy" decoding="async" alt="The controls settings, with a keyboard key and a gamepad button for each action">
+    </a>
+    <div>
+      <h3>Keyboard, mouse or gamepad</h3>
+      <p>Use keyboard and mouse or only gamepad.</p>
+    </div>
+  </article>
+  <article class="feature">
+    <a class="shot" href="assets/shots/replays-1920.webp">
+      <img src="assets/shots/replays-960.webp" srcset="assets/shots/replays-960.webp 960w, assets/shots/replays-1920.webp 1920w" sizes="(max-width: 760px) calc(100vw - 40px), (max-width: 1192px) 60vw, 720px" width="960" height="540" loading="lazy" decoding="async" alt="The replays list, with the selected recording's map, teams and length">
+    </a>
+    <div>
+      <h3>Relive your best games</h3>
+      <p>Every match is saved as a replay. Watch it again at your screen's full size, zoom in on that perfect shot, and bring your old Worms Armageddon replays along too.</p>
+    </div>
+  </article>
+  <ul class="facts">
+    <li>
+      <h3>Your own game files</h3>
+      <p>WORMHEAD runs on your copy of Worms Armageddon 3.8.1: its graphics, its sounds, your teams, schemes and maps. None of the game's files come with WORMHEAD.</p>
+    </li>
+    <li>
+      <h3>Open source</h3>
+      <p>Free software under the GPL-3.0. Read the code, report a bug or send a change <a href="https://github.com/wormhead-dev/wormhead">on GitHub</a>.</p>
+    </li>
+  </ul>
+</section>
+
+<footer>
+  <p>WORMHEAD is free software under the <a href="https://github.com/wormhead-dev/wormhead/blob/main/LICENSE">GPL-3.0</a>. A fan project, not affiliated with, endorsed by or sponsored by Team17.</p>
+  <p>Worms and Worms Armageddon are trademarks of Team17, named here only to say which game WORMHEAD is compatible with.</p>
+</footer>
+
+<dialog class="notice" id="notice" aria-labelledby="notice-title">
+  <h2 id="notice-title">Your download will start soon</h2>
+  <p>If it doesn't, <a href="https://github.com/wormhead-dev/wormhead/releases/latest" id="notice-link">download it here</a>.</p>
+  <p>Something not working? Report it on <a href="https://github.com/wormhead-dev/wormhead/issues">GitHub</a> and we'll take a look.</p>
+  <form method="dialog">
+    <button class="button" type="submit" autofocus>OK</button>
+  </form>
+</dialog>
+
+<script>
+// On a narrow screen the hills keep their right end, where the worm is.
+(function () {
+  var art = document.getElementById("ground-art");
+  var narrow = window.matchMedia("(max-width: 560px)");
+  function fit() { art.setAttribute("preserveAspectRatio", (narrow.matches ? "xMax" : "xMid") + "YMax slice"); }
+  fit();
+  if (narrow.addEventListener) narrow.addEventListener("change", fit);
+})();
+
+// Points the button at the archive for this computer from the latest release.
+// Without JavaScript, or if GitHub can't be reached, it opens the release page.
+(function () {
+  var repo = "wormhead-dev/wormhead";
+  var ua = navigator.userAgent;
+  var mobile = /Android|iPhone|iPad|iPod/i.test(ua);
+  var platform = null;
+  // Windows on Arm runs the x64 build. Every other system keeps the release
+  // page.
+  if (!mobile && /Windows/i.test(ua)) platform = { key: "windows-x64", name: "Windows" };
+
+  var button = document.getElementById("download");
+  var suffix = document.getElementById("download-for");
+  var meta = document.getElementById("download-meta");
+  if (platform) suffix.textContent = " for " + platform.name;
+
+  if (!window.fetch) return;
+  fetch("https://api.github.com/repos/" + repo + "/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
+    .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+    .then(function (release) {
+      var version = release.tag_name || "";
+      var asset = platform && (release.assets || []).filter(function (a) {
+        return a.name.indexOf("-" + platform.key + ".") !== -1 && !/\.sha256$/.test(a.name);
+      })[0];
+      var rest;
+      if (asset) {
+        button.href = asset.browser_download_url;
+        button.setAttribute("data-archive", "");
+        var mb = Math.max(1, Math.round(asset.size / 1048576));
+        rest = " · " + mb + " MB · Needs your own copy of Worms Armageddon 3.8.1.";
+      } else if (version) {
+        rest = " for Windows. Needs your own copy of Worms Armageddon 3.8.1.";
+      } else {
+        return;
+      }
+      var strong = document.createElement("strong");
+      strong.textContent = version;
+      meta.replaceChildren(strong, document.createTextNode(rest));
+    })
+    .catch(function () {});
+})();
+
+// When the button points at the archive itself, a click first opens a popup
+// and the download starts a moment later, while the popup is up. A click that
+// opens the release page or a new tab goes on as a plain link.
+(function () {
+  var button = document.getElementById("download");
+  var notice = document.getElementById("notice");
+  var link = document.getElementById("notice-link");
+  if (!notice.showModal) return;
+
+  button.addEventListener("click", function (event) {
+    if (!button.hasAttribute("data-archive")) return;
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    var url = button.href;
+    link.href = url;
+    notice.showModal();
+    setTimeout(function () { window.location.href = url; }, 1200);
+  });
+})();
+</script>
+</body>
+</html>
